@@ -1,171 +1,145 @@
--- ZICLC PERFORMANCE HUB | Roblox macOS
--- Client-side visual/performance helper. No remote calls, no aim/farm/attack features.
--- Run from Opiumware in a Roblox experience.
+-- Ziclc FFlags Mac V4 - ULTRA LOW VISUALS
+-- Client-side visual reduction for Roblox. No combat, aim, movement, or network changes.
+-- FastFlag support varies by executor/client; Roblox may ignore these flags.
 
-local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
-local RunService = game:GetService("RunService")
-local UserGameSettings = UserSettings():GetService("UserGameSettings")
+local Workspace = game:GetService("Workspace")
+local StarterGui = game:GetService("StarterGui")
 
-local player = Players.LocalPlayer
-if not player then
-    warn("[Ziclc Performance Hub] LocalPlayer unavailable.")
-    return
-end
-
-local old = player:WaitForChild("PlayerGui"):FindFirstChild("ZiclcPerformanceHub")
-if old then old:Destroy() end
-
-local gui = Instance.new("ScreenGui")
-gui.Name = "ZiclcPerformanceHub"
-gui.ResetOnSpawn = false
-gui.IgnoreGuiInset = true
-gui.Parent = player:WaitForChild("PlayerGui")
-
-local frame = Instance.new("Frame")
-frame.Size = UDim2.fromOffset(260, 178)
-frame.Position = UDim2.new(0, 18, 0.42, 0)
-frame.BackgroundColor3 = Color3.fromRGB(24, 26, 32)
-frame.BorderSizePixel = 0
-frame.Parent = gui
-Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 10)
-
-local stroke = Instance.new("UIStroke")
-stroke.Color = Color3.fromRGB(85, 91, 108)
-stroke.Thickness = 1
-stroke.Parent = frame
-
-local function label(parent, text, size, pos, color, font)
-    local obj = Instance.new("TextLabel")
-    obj.BackgroundTransparency = 1
-    obj.Size = size
-    obj.Position = pos
-    obj.Font = font or Enum.Font.Gotham
-    obj.Text = text
-    obj.TextColor3 = color or Color3.fromRGB(235, 238, 245)
-    obj.TextSize = 12
-    obj.TextXAlignment = Enum.TextXAlignment.Left
-    obj.Parent = parent
-    return obj
-end
-
-label(frame, "ZICLC  |  PERFORMANCE HUB", UDim2.new(1, -20, 0, 26), UDim2.fromOffset(12, 8), Color3.fromRGB(255,255,255), Enum.Font.GothamBold)
-local stats = label(frame, "FPS: --    |    Mode: DEFAULT", UDim2.new(1, -24, 0, 20), UDim2.fromOffset(12, 37), Color3.fromRGB(178, 205, 255))
-local status = label(frame, "Ready. Choose a graphics profile.", UDim2.new(1, -24, 0, 20), UDim2.fromOffset(12, 58), Color3.fromRGB(190, 194, 204))
-
-local function makeButton(text, x, y, width, callback)
-    local b = Instance.new("TextButton")
-    b.Size = UDim2.fromOffset(width, 30)
-    b.Position = UDim2.fromOffset(x, y)
-    b.BackgroundColor3 = Color3.fromRGB(55, 64, 84)
-    b.TextColor3 = Color3.fromRGB(255,255,255)
-    b.Font = Enum.Font.GothamSemibold
-    b.TextSize = 11
-    b.Text = text
-    b.AutoButtonColor = true
-    b.Parent = frame
-    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 7)
-    b.MouseButton1Click:Connect(callback)
-    return b
-end
-
-local saved = {
-    globalShadows = Lighting.GlobalShadows,
-    brightness = Lighting.Brightness,
-    fogEnd = Lighting.FogEnd,
+local flags = {
+    {"DFFlagTextureQualityOverrideEnabled", "True"},
+    {"DFIntTextureQualityOverride", "3"},
+    {"DFIntDebugFRMQualityLevelOverride", "1"},
+    {"FIntDebugTextureManagerSkipMips", "6"},
+    {"FIntDebugAdditionalNumberOfMipsToSkipForNonAlbedoTextures", "4"},
+    {"FIntRenderTextureMipBias", "3"},
+    {"FIntTextureCompositorLowResFactor", "4"},
+    {"FFlagPerformanceControlLowPowerTextureQualityEnabled", "True"},
+    {"FIntPerformanceControlLowPowerTextureQualityPercent", "25"},
+    {"FIntFRMMaxGrassDistance", "0"},
+    {"FIntFRMMinGrassDistance", "0"},
+    {"FIntRenderGrassDensityMin", "0"},
+    {"FIntRenderGrassDensityMax", "0"},
+    {"FIntRenderLocalLightUpdatesMax", "0"},
+    {"FIntRenderLocalLightUpdatesMin", "0"},
+    {"FIntRenderLocalLightFadeInMs", "0"},
+    {"FIntSSAOMipLevels", "0"},
+    {"FFlagClouds", "False"},
+    {"FFlagFRMDisableCloudsAtLowQL", "True"},
+    {"FFlagDebugRenderTerrainShadow", "False"},
+    {"FFlagRenderEnvMapPBR", "False"},
+    {"FFlagRenderColorCorrectionLUT", "False"},
+    {"FFlagRenderColorCorrectionLUT3D", "False"},
+    {"FFlagRenderParticleDetailTexture", "False"},
+    {"FFlagRenderParticleWarpTexture", "False"},
+    {"FFlagRenderParticleAlphaErosion", "False"},
+    {"FFlagRenderParticleForceLegacy", "True"},
+    {"FFlagRenderParticlesCapNonVisibleEmission", "True"},
+    {"FFlagFRMUseGlobalParticleCountBudget", "True"},
+    {"FFlagFRMUseParticleCountBudget", "True"},
+    {"FIntParticleScalabilityMinMultNearHundredths", "0"},
+    {"FIntParticleScalabilityMinMultMidHundredths", "0"},
+    {"FIntParticleScalabilityMinMultFarHundredths", "0"},
+    {"FIntRobloxGuiBlurIntensity", "0"},
+    {"FFlagRenderWaterDemoteSHQ", "True"},
 }
-local changedEffects = {}
-local lowMode = false
 
-local function setStatus(text)
-    status.Text = text
+local attempted, passed, failed = #flags, 0, 0
+for _, item in ipairs(flags) do
+    if type(setfflag) == "function" then
+        local ok = pcall(setfflag, item[1], item[2])
+        if ok then passed += 1 else failed += 1 end
+    else
+        failed += 1
+    end
 end
 
-local function lowGraphics()
-    local ok, err = pcall(function()
-        UserGameSettings.SavedQualityLevel = Enum.SavedQualitySetting.QualityLevel1
+local changed = 0
+local function setProperty(obj, property, value)
+    local ok = pcall(function()
+        if obj[property] ~= value then
+            obj[property] = value
+            changed += 1
+        end
     end)
-    Lighting.GlobalShadows = false
-    Lighting.Brightness = 1
-    Lighting.FogEnd = 100000
-    local terrain = workspace:FindFirstChildOfClass("Terrain")
-    if terrain then
-        pcall(function() terrain.Decoration = false end)
-    end
+    return ok
+end
 
-    -- Hide costly visual-only effects locally where the client permits it.
-    table.clear(changedEffects)
-    for _, item in ipairs(game:GetDescendants()) do
-        if item:IsA("ParticleEmitter") or item:IsA("Trail") or item:IsA("Beam") then
-            local success, wasEnabled = pcall(function() return item.Enabled end)
-            if success and wasEnabled then
-                table.insert(changedEffects, item)
-                pcall(function() item.Enabled = false end)
-            end
-        elseif item:IsA("PostEffect") then
-            local success, wasEnabled = pcall(function() return item.Enabled end)
-            if success and wasEnabled then
-                table.insert(changedEffects, item)
-                pcall(function() item.Enabled = false end)
+local function flattenObject(obj)
+    -- Ability VFX and other expensive visual emitters.
+    if obj:IsA("ParticleEmitter") then
+        setProperty(obj, "Enabled", false)
+        setProperty(obj, "Rate", 0)
+    elseif obj:IsA("Trail") or obj:IsA("Beam")
+        or obj:IsA("Smoke") or obj:IsA("Fire")
+        or obj:IsA("Sparkles") then
+        setProperty(obj, "Enabled", false)
+    elseif obj:IsA("PointLight") or obj:IsA("SpotLight")
+        or obj:IsA("SurfaceLight") then
+        setProperty(obj, "Enabled", false)
+        setProperty(obj, "Shadows", false)
+    elseif obj:IsA("PostEffect") or obj:IsA("Highlight") then
+        setProperty(obj, "Enabled", false)
+    elseif obj:IsA("Decal") or obj:IsA("Texture") then
+        -- Removes surface images locally; geometry remains visible.
+        setProperty(obj, "Transparency", 1)
+    elseif obj:IsA("SurfaceAppearance") then
+        -- Hide PBR surface maps locally where the client permits it.
+        setProperty(obj, "Color", Color3.fromRGB(128, 128, 128))
+        setProperty(obj, "AlphaMode", Enum.AlphaMode.Overlay)
+    elseif obj:IsA("BasePart") then
+        -- Simplify material response without changing part position/size/collision.
+        setProperty(obj, "Material", Enum.Material.SmoothPlastic)
+        setProperty(obj, "Reflectance", 0)
+        setProperty(obj, "CastShadow", false)
+    end
+end
+
+-- Extremely stripped lighting.
+setProperty(Lighting, "GlobalShadows", false)
+setProperty(Lighting, "FogEnd", 1000000)
+setProperty(Lighting, "EnvironmentDiffuseScale", 0)
+setProperty(Lighting, "EnvironmentSpecularScale", 0)
+for _, child in ipairs(Lighting:GetChildren()) do
+    flattenObject(child)
+end
+
+local terrain = Workspace:FindFirstChildOfClass("Terrain")
+if terrain then
+    setProperty(terrain, "Decoration", false)
+    setProperty(terrain, "WaterWaveSize", 0)
+    setProperty(terrain, "WaterWaveSpeed", 0)
+    setProperty(terrain, "WaterReflectance", 0)
+    setProperty(terrain, "WaterTransparency", 1)
+end
+
+-- Process existing map, characters, and currently active ability effects.
+for _, obj in ipairs(Workspace:GetDescendants()) do
+    flattenObject(obj)
+end
+
+-- Catch VFX created later by abilities, bosses, weapons, and streamed-in areas.
+local connection
+connection = Workspace.DescendantAdded:Connect(function(obj)
+    task.defer(function()
+        if obj and obj.Parent then
+            flattenObject(obj)
+            for _, child in ipairs(obj:GetDescendants()) do
+                flattenObject(child)
             end
         end
-    end
-    lowMode = true
-    if ok then
-        setStatus("LOW mode applied (client-side visuals).")
-    else
-        setStatus("Some settings blocked: " .. tostring(err))
-    end
-end
-
-local function restore()
-    pcall(function()
-        Lighting.GlobalShadows = saved.globalShadows
-        Lighting.Brightness = saved.brightness
-        Lighting.FogEnd = saved.fogEnd
-    end)
-    for _, item in ipairs(changedEffects) do
-        if item and item.Parent then pcall(function() item.Enabled = true end) end
-    end
-    table.clear(changedEffects)
-    lowMode = false
-    setStatus("Visual settings restored where possible.")
-end
-
-makeButton("LOW GRAPHICS", 12, 91, 112, lowGraphics)
-makeButton("RESTORE", 136, 91, 112, restore)
-makeButton("HIDE PANEL", 12, 130, 112, function()
-    frame.Visible = false
-    local reopen = Instance.new("TextButton")
-    reopen.Name = "ZiclcReopen"
-    reopen.Size = UDim2.fromOffset(92, 28)
-    reopen.Position = UDim2.new(0, 18, 0.42, 0)
-    reopen.BackgroundColor3 = Color3.fromRGB(35, 42, 58)
-    reopen.TextColor3 = Color3.new(1,1,1)
-    reopen.Text = "ZICLC HUB"
-    reopen.Font = Enum.Font.GothamBold
-    reopen.TextSize = 11
-    reopen.Parent = gui
-    Instance.new("UICorner", reopen).CornerRadius = UDim.new(0, 7)
-    reopen.MouseButton1Click:Connect(function()
-        frame.Visible = true
-        reopen:Destroy()
     end)
 end)
-makeButton("CLOSE", 136, 130, 112, function()
-    restore()
-    gui:Destroy()
+
+pcall(function()
+    StarterGui:SetCore("SendNotification", {
+        Title = "Ziclc ULTRA LOW V4",
+        Text = "Đã giảm hiệu ứng hình ảnh. FFlag calls: " .. passed .. "/" .. attempted,
+        Duration = 7
+    })
 end)
 
-local frames, elapsed, currentFPS = 0, 0, 0
-RunService.RenderStepped:Connect(function(dt)
-    frames += 1
-    elapsed += dt
-    if elapsed >= 1 then
-        currentFPS = math.floor(frames / elapsed + 0.5)
-        frames, elapsed = 0, 0
-        stats.Text = ("FPS: %d    |    Mode: %s"):format(currentFPS, lowMode and "LOW" or "DEFAULT")
-    end
-end)
-
-print("[Ziclc Performance Hub] Loaded. Use LOW GRAPHICS to reduce client-side visual load.")
+print("[Ziclc V4] Ultra-low visuals active.")
+print("[Ziclc V4] FFlag calls passed:", passed, "/", attempted, "| failed/unsupported:", failed)
+print("[Ziclc V4] Local visual properties changed:", changed)
+print("[Ziclc V4] Roblox may ignore FastFlags; the local visual changes are separate.")
