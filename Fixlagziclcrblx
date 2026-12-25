@@ -1,8 +1,8 @@
 
 --==================================================
--- ZICLC SUPER FIX LAG V4
+-- ZICLC SUPER FIX LAG V4.1
 -- MAXIMUM GRAY | MAP SAFE
--- FPS + PING MONITOR | RESTORE
+-- FPS + PING MONITOR | HIDE UI FIX
 --==================================================
 
 local Players = game:GetService("Players")
@@ -25,6 +25,10 @@ local Created = {}
 
 local Enabled = false
 local Closed = false
+
+--==================================================
+-- SAVE / SET
+--==================================================
 
 local function save(obj, prop)
     Original[obj] = Original[obj] or {}
@@ -76,7 +80,6 @@ end
 local function optimizeLighting()
     set(Lighting, "GlobalShadows", false)
     set(Lighting, "Brightness", 1)
-
     set(Lighting, "EnvironmentDiffuseScale", 0)
     set(Lighting, "EnvironmentSpecularScale", 0)
 
@@ -150,7 +153,6 @@ local function ultraLow()
         cleanEffect(obj)
     end
 
-    -- Watch new visual effects
     for _, service in ipairs({Workspace, Lighting}) do
         track(service.DescendantAdded:Connect(function(obj)
             if Enabled then
@@ -159,11 +161,11 @@ local function ultraLow()
         end))
     end
 
-    print("[ZICLC V4] MAXIMUM GRAY ACTIVATED")
+    print("[ZICLC V4.1] MAXIMUM GRAY ACTIVATED")
 end
 
 --==================================================
--- RESTORE
+-- RESTORE GRAPHICS
 --==================================================
 
 local function restore()
@@ -196,7 +198,7 @@ local function restore()
     table.clear(Created)
     table.clear(Original)
 
-    print("[ZICLC V4] RESTORE COMPLETED")
+    print("[ZICLC V4.1] RESTORE COMPLETED")
 end
 
 --==================================================
@@ -210,8 +212,8 @@ GUI.DisplayOrder = 999
 GUI.Parent = PlayerGui
 
 local Frame = Instance.new("Frame")
-Frame.Size = UDim2.fromOffset(250, 240)
-Frame.Position = UDim2.new(0, 20, 0.35, 0)
+Frame.Size = UDim2.fromOffset(250,278)
+Frame.Position = UDim2.new(0,20,0.35,0)
 Frame.BackgroundColor3 = Color3.fromRGB(17,17,20)
 Frame.BorderSizePixel = 0
 Frame.Parent = GUI
@@ -225,7 +227,7 @@ stroke.Color = Color3.fromRGB(90,90,100)
 stroke.Transparency = 0.4
 stroke.Parent = Frame
 
-local function label(text, y, height, size)
+local function label(text,y,height,size)
     local obj = Instance.new("TextLabel")
     obj.Size = UDim2.new(1,-20,0,height)
     obj.Position = UDim2.fromOffset(10,y)
@@ -239,15 +241,15 @@ local function label(text, y, height, size)
     return obj
 end
 
-label("ZICLC SUPER FIX LAG V4", 8, 25, 14)
+label("ZICLC SUPER FIX LAG V4.1",8,25,14)
 
-local status = label("STATUS: WAITING", 34, 20, 11)
+local status = label("STATUS: WAITING",34,20,11)
 status.TextColor3 = Color3.fromRGB(180,180,180)
 
-local fpsLabel = label("FPS: --", 59, 20, 12)
-local pingLabel = label("PING: --", 81, 20, 12)
+local fpsLabel = label("FPS: --",59,20,12)
+local pingLabel = label("PING: --",81,20,12)
 
-local function makeButton(name, y, callback)
+local function makeButton(name,y,callback)
     local button = Instance.new("TextButton")
     button.Size = UDim2.new(1,-20,0,32)
     button.Position = UDim2.fromOffset(10,y)
@@ -265,23 +267,26 @@ local function makeButton(name, y, callback)
     button.MouseButton1Click:Connect(callback)
 end
 
-makeButton("MAXIMUM GRAY", 110, function()
+makeButton("MAXIMUM GRAY",110,function()
     ultraLow()
     status.Text = "STATUS: MAXIMUM ON"
     status.TextColor3 = Color3.fromRGB(150,220,150)
 end)
 
-makeButton("RESTORE", 148, function()
+makeButton("RESTORE",148,function()
     restore()
     status.Text = "STATUS: RESTORED"
     status.TextColor3 = Color3.fromRGB(220,220,220)
 end)
 
-makeButton("CLOSE", 186, function()
-    if Closed then return end
-    Closed = true
-    restore()
-    GUI:Destroy()
+-- HIDE UI: NO RESTORE
+makeButton("HIDE UI",186,function()
+    GUI.Enabled = false
+end)
+
+-- SHOW UI: NO GRAPHICS CHANGE
+makeButton("SHOW UI",224,function()
+    GUI.Enabled = true
 end)
 
 --==================================================
@@ -320,4 +325,4 @@ track(RunService.RenderStepped:Connect(function(dt)
     end
 end))
 
-print("[ZICLC V4] LOADED")
+print("[ZICLC V4.1] LOADED")
