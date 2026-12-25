@@ -1,0 +1,181 @@
+
+--========================================
+-- ZICLC SUPER FIX LAG V2
+-- ULTRA LOW | MAP SAFE
+--========================================
+
+local Players = game:GetService("Players")
+local Lighting = game:GetService("Lighting")
+local Workspace = game:GetService("Workspace")
+local Terrain = Workspace.Terrain
+
+local Player = Players.LocalPlayer
+
+-- Remove old GUI
+local old = (gethui and gethui():FindFirstChild("ZiclcV2"))
+    or Player.PlayerGui:FindFirstChild("ZiclcV2")
+
+if old then old:Destroy() end
+
+local Original = {}
+local Connections = {}
+local Created = {}
+
+local function save(obj, prop)
+    Original[obj] = Original[obj] or {}
+    if Original[obj][prop] == nil then
+        Original[obj][prop] = obj[prop]
+    end
+end
+
+local function set(obj, prop, value)
+    pcall(function()
+        save(obj, prop)
+        obj[prop] = value
+    end)
+end
+
+local function optimizeEffects(obj)
+    if obj:IsA("ParticleEmitter")
+    or obj:IsA("Trail")
+    or obj:IsA("Beam")
+    or obj:IsA("Fire")
+    or obj:IsA("Smoke")
+    or obj:IsA("Sparkles")
+    or obj:IsA("PostEffect") then
+        set(obj, "Enabled", false)
+    end
+end
+
+local function ultraLow()
+    -- Lighting
+    set(Lighting, "GlobalShadows", false)
+    set(Lighting, "Brightness", 1)
+    set(Lighting, "EnvironmentDiffuseScale", 0)
+    set(Lighting, "EnvironmentSpecularScale", 0)
+    set(Lighting, "FogColor", Color3.fromRGB(120,120,120))
+    set(Lighting, "FogStart", 0)
+    set(Lighting, "FogEnd", 100000)
+
+    -- Terrain
+    set(Terrain, "Decoration", false)
+    set(Terrain, "WaterWaveSize", 0)
+    set(Terrain, "WaterWaveSpeed", 0)
+    set(Terrain, "WaterReflectance", 0)
+    set(Terrain, "WaterTransparency", 1)
+
+    -- Existing effects
+    for _, obj in ipairs(Workspace:GetDescendants()) do
+        optimizeEffects(obj)
+    end
+
+    for _, obj in ipairs(Lighting:GetDescendants()) do
+        optimizeEffects(obj)
+    end
+
+    -- Gray atmosphere
+    local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
+
+    if not atmosphere then
+        atmosphere = Instance.new("Atmosphere")
+        atmosphere.Parent = Lighting
+        table.insert(Created, atmosphere)
+    end
+
+    set(atmosphere, "Color", Color3.fromRGB(125,125,125))
+    set(atmosphere, "Decay", Color3.fromRGB(80,80,80))
+    set(atmosphere, "Density", 0.3)
+    set(atmosphere, "Haze", 1)
+    set(atmosphere, "Glare", 0)
+
+    -- Newly created effects
+    for _, service in ipairs({Workspace, Lighting}) do
+        table.insert(Connections,
+            service.DescendantAdded:Connect(function(obj)
+                task.defer(optimizeEffects, obj)
+            end)
+        )
+    end
+
+    print("[ZICLC] ULTRA LOW ACTIVATED")
+end
+
+local function restore()
+    for _, connection in ipairs(Connections) do
+        connection:Disconnect()
+    end
+    table.clear(Connections)
+
+    for obj, properties in pairs(Original) do
+        for prop, value in pairs(properties) do
+            pcall(function()
+                obj[prop] = value
+            end)
+        end
+    end
+
+    for _, obj in ipairs(Created) do
+        pcall(function()
+            obj:Destroy()
+        end)
+    end
+
+    table.clear(Created)
+    table.clear(Original)
+
+    print("[ZICLC] RESTORE COMPLETED")
+end
+
+-- GUI
+local GUI = Instance.new("ScreenGui")
+GUI.Name = "ZiclcV2"
+GUI.ResetOnSpawn = false
+
+local parent = gethui and gethui() or Player:WaitForChild("PlayerGui")
+GUI.Parent = parent
+
+local Frame = Instance.new("Frame")
+Frame.Size = UDim2.fromOffset(220,145)
+Frame.Position = UDim2.new(0,20,0.4,0)
+Frame.BackgroundColor3 = Color3.fromRGB(20,20,24)
+Frame.BorderSizePixel = 0
+Frame.Parent = GUI
+
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0,10)
+corner.Parent = Frame
+
+local function makeButton(name, y, callback)
+    local button = Instance.new("TextButton")
+    button.Size = UDim2.new(1,-20,0,32)
+    button.Position = UDim2.fromOffset(10,y)
+    button.BackgroundColor3 = Color3.fromRGB(48,48,55)
+    button.TextColor3 = Color3.new(1,1,1)
+    button.Text = name
+    button.Font = Enum.Font.GothamBold
+    button.TextSize = 13
+    button.Parent = Frame
+
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0,6)
+    c.Parent = button
+
+    button.MouseButton1Click:Connect(callback)
+end
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1,0,0,28)
+title.BackgroundTransparency = 1
+title.Text = "ZICLC SUPER FIX LAG V2"
+title.TextColor3 = Color3.new(1,1,1)
+title.Font = Enum.Font.GothamBold
+title.TextSize = 13
+title.Parent = Frame
+
+makeButton("ULTRA LOW",32,ultraLow)
+makeButton("RESTORE",70,restore)
+makeButton("CLOSE",108,function()
+    GUI:Destroy()
+end)
+
+print("[ZICLC] V2 LOADED")
